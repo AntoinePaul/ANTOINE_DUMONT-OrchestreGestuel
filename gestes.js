@@ -39,7 +39,7 @@ boutonDemarrer.addEventListener('click', async () => {
         detecteur = await chargerModele();
         aspect = await demarrerCamera();
         console.log('aspect =', aspect);
-        melanger();
+        // melanger();
         etat.textContent = 'Caméra active.';
         video.requestVideoFrameCallback(boucle);   // lance la boucle de détection
     } catch (err) {
@@ -129,8 +129,8 @@ function boucle(maintenant) {
     }
 
     ctx.clearRect(0, 0, W, H);
-    dessinerZones();                 // les zones d'abord
-    formes.forEach(dessinerForme);   // puis les formes, avant la main et le curseur
+    //dessinerZones();                 // les zones d'abord
+    //formes.forEach(dessinerForme);   // puis les formes, avant la main et le curseur
 
 
     const mainsPrecedentes = mains;
@@ -151,7 +151,7 @@ function boucle(maintenant) {
 
         const pinceAvant = main.gesteAvant === 'pincement';
         const pinceMaintenant = main.geste === 'pincement';
-        if (!pinceAvant && pinceMaintenant) attraper(main);
+        //if (!pinceAvant && pinceMaintenant) attraper(main);
         if (pinceMaintenant && main.tenue) deplacer(main);
         if (pinceAvant && !pinceMaintenant && main.tenue) deposer(main);
         main.gesteAvant = main.geste;
@@ -170,8 +170,8 @@ function boucle(maintenant) {
         elGeste.className = 'pastille aucune';
     }
 
-    majScore();
-    const progression = mainActive ? majPoing(mainActive, maintenant) : 0;
+    //majScore();
+    //const progression = mainActive ? majPoing(mainActive, maintenant) : 0;
 
     mains.forEach((main) => {
         dessinerCurseur(main.curseur, main.geste)
@@ -264,146 +264,146 @@ function dessinerCurseur(curseur, geste) {
 
 // Étape 7 : attraper, déplacer, déposer
 
-const COULEURS = ['#7a2e8e', '#e08a1e', '#1f9d6b'];   // violet, orange, vert
-const TAILLE = 46;        // rayon du cercle ou demi-côté du carré, en pixels
-let formes = [];
+// const COULEURS = ['#7a2e8e', '#e08a1e', '#1f9d6b'];   // violet, orange, vert
+// const TAILLE = 46;        // rayon du cercle ou demi-côté du carré, en pixels
+// let formes = [];
+//
+// // 6 formes : 3 cercles et 3 carrés, une de chaque couleur par type
+// function melanger() {
+//     formes = [];
+//     for (let i = 0; i < 6; i++) {
+//         const x = 150 + Math.random() * (1130 - 150);
+//         const y = 110 + Math.random() * (450 - 110);
+//         formes.push({
+//             x, y,
+//             depart: { x, y },
+//             couleur: i % 3,
+//             type: i < 3 ? 'cercle' : 'carre',
+//             rangee: false,
+//         });
+//     }
+//     mains.forEach((main) => { main.tenue = null; main.debutPoing = null; });
+//     debutPartie = performance.now();
+//     finPartie = null;
+// }
 
-// 6 formes : 3 cercles et 3 carrés, une de chaque couleur par type
-function melanger() {
-    formes = [];
-    for (let i = 0; i < 6; i++) {
-        const x = 150 + Math.random() * (1130 - 150);
-        const y = 110 + Math.random() * (450 - 110);
-        formes.push({
-            x, y,
-            depart: { x, y },
-            couleur: i % 3,
-            type: i < 3 ? 'cercle' : 'carre',
-            rangee: false,
-        });
-    }
-    mains.forEach((main) => { main.tenue = null; main.debutPoing = null; });
-    debutPartie = performance.now();
-    finPartie = null;
-}
-
-function dessinerForme(f) {
-    ctx2.globalAlpha = f.rangee ? 0.55 : 1;
-    ctx2.fillStyle = COULEURS[f.couleur];
-    ctx2.beginPath();
-    if (f.type === 'cercle') ctx2.arc(f.x, f.y, TAILLE, 0, 2 * Math.PI);
-    else ctx2.rect(f.x - TAILLE, f.y - TAILLE, 2 * TAILLE, 2 * TAILLE);
-    ctx2.fill();
-    if (mains.some((main) => main.tenue?.forme === f)) {   // la forme tenue est entourée de blanc
-        ctx2.strokeStyle = '#fff';
-        ctx2.lineWidth = 4;
-        ctx2.stroke();
-    }
-    ctx2.globalAlpha = 1;
-}
+// function dessinerForme(f) {
+//     ctx2.globalAlpha = f.rangee ? 0.55 : 1;
+//     ctx2.fillStyle = COULEURS[f.couleur];
+//     ctx2.beginPath();
+//     if (f.type === 'cercle') ctx2.arc(f.x, f.y, TAILLE, 0, 2 * Math.PI);
+//     else ctx2.rect(f.x - TAILLE, f.y - TAILLE, 2 * TAILLE, 2 * TAILLE);
+//     ctx2.fill();
+//     if (mains.some((main) => main.tenue?.forme === f)) {   // la forme tenue est entourée de blanc
+//         ctx2.strokeStyle = '#fff';
+//         ctx2.lineWidth = 4;
+//         ctx2.stroke();
+//     }
+//     ctx2.globalAlpha = 1;
+// }
 
 // le curseur est-il sur la forme ? (marge de 20 % : viser à la main est moins précis)
-function contient(f, c) {
-    const r = TAILLE * 1.2;
-    if (f.type === 'cercle') return Math.hypot(c.x - f.x, c.y - f.y) <= r;
-    return Math.abs(c.x - f.x) <= r && Math.abs(c.y - f.y) <= r;
-}
+// function contient(f, c) {
+//     const r = TAILLE * 1.2;
+//     if (f.type === 'cercle') return Math.hypot(c.x - f.x, c.y - f.y) <= r;
+//     return Math.abs(c.x - f.x) <= r && Math.abs(c.y - f.y) <= r;
+// }
 
-function attraper(main) {
-    for (let i = formes.length - 1; i >= 0; i--) {   // la dernière dessinée est au-dessus
-        const f = formes[i];
-        if (!f.rangee && contient(f, main.curseur)) {
-            main.tenue = { forme: f, dx: f.x - main.curseur.x, dy: f.y - main.curseur.y };
-            formes.splice(i, 1);
-            formes.push(f);
-            return;
-        }
-    }
-}
+// function attraper(main) {
+//     for (let i = formes.length - 1; i >= 0; i--) {   // la dernière dessinée est au-dessus
+//         const f = formes[i];
+//         if (!f.rangee && contient(f, main.curseur)) {
+//             main.tenue = { forme: f, dx: f.x - main.curseur.x, dy: f.y - main.curseur.y };
+//             formes.splice(i, 1);
+//             formes.push(f);
+//             return;
+//         }
+//     }
+// }
 
-function deplacer(main) {
-    main.tenue.forme.x = main.curseur.x + main.tenue.dx;
-    main.tenue.forme.y = main.curseur.y + main.tenue.dy;
-}
+// function deplacer(main) {
+//     main.tenue.forme.x = main.curseur.x + main.tenue.dx;
+//     main.tenue.forme.y = main.curseur.y + main.tenue.dy;
+// }
 
-function deposer(main) {
-    const f = main.tenue.forme;
-    main.tenue = null;
-    const z = zoneSous(f);
-    if (z === null) return;                 // hors de toute zone : elle reste où elle est
-    if (z === f.couleur) {                  // bonne zone : rangée
-        f.rangee = true;
-        afficherMessage('Bien rangé !');
-    } else {                                // mauvaise zone : retour au départ
-        f.x = f.depart.x;
-        f.y = f.depart.y;
-        afficherMessage('Mauvaise couleur');
-    }
-}
+// function deposer(main) {
+//     const f = main.tenue.forme;
+//     main.tenue = null;
+//     const z = zoneSous(f);
+//     if (z === null) return;                 // hors de toute zone : elle reste où elle est
+//     if (z === f.couleur) {                  // bonne zone : rangée
+//         f.rangee = true;
+//         afficherMessage('Bien rangé !');
+//     } else {                                // mauvaise zone : retour au départ
+//         f.x = f.depart.x;
+//         f.y = f.depart.y;
+//         afficherMessage('Mauvaise couleur');
+//     }
+// }
 
 // Étape 8 : les zones et le score
-const ZONES = COULEURS.map((_, i) => ({ x: 40 + i * 410, y: H - 190, w: 380, h: 160 }));
-const elScore = document.getElementById('score');
-const elMessage = document.getElementById('message');
-
-let debutPartie = null;   // heure de début de la partie (performance.now())
-let finPartie = null;     // heure de fin, quand les 6 formes sont rangées
-let minuterieMessage = null;
-
-function dessinerZones() {
-    ZONES.forEach((z, i) => {
-        ctx.fillStyle = COULEURS[i] + '33';   // 20 % d'opacité
-        ctx.fillRect(z.x, z.y, z.w, z.h);
-        ctx.strokeStyle = COULEURS[i];
-        ctx.lineWidth = 3;
-        ctx.strokeRect(z.x, z.y, z.w, z.h);
-    });
-}
-
-// indice de la zone qui contient le centre de la forme, ou null
-function zoneSous(f) {
-    const i = ZONES.findIndex((z) =>
-        f.x >= z.x && f.x <= z.x + z.w && f.y >= z.y && f.y <= z.y + z.h);
-    return i === -1 ? null : i;
-}
-
-// message qui s'efface au bout de 2,5 s
-function afficherMessage(texte) {
-    elMessage.textContent = texte;
-    clearTimeout(minuterieMessage);
-    minuterieMessage = setTimeout(() => { elMessage.textContent = ''; }, 2500);
-}
-
-function majScore() {
-    if (debutPartie === null) return;
-    const nb = formes.filter((f) => f.rangee).length;
-    if (nb === formes.length && finPartie === null) finPartie = performance.now();
-    const duree = (finPartie ?? performance.now()) - debutPartie;
-    const secondes = Math.floor(duree / 1000);
-    elScore.textContent = (finPartie !== null ? 'Bravo ! ' : '') + `${nb} / ${formes.length} rangées · ${secondes} s`;
-}
-
-// Étape 9 : poing maintenu une seconde
-
-const DUREE_POING = 1000;   // durée du poing à maintenir, en ms
-
-// renvoie la progression entre 0 et 1
-function majPoing(main, t) {
-    if (main.geste !== 'poing') {          // poing interrompu ou jamais commencé : on oublie
-        main.debutPoing = null;
-        return 0;
-    }
-    main.debutPoing ??= t;
-    if (main.debutPoing === Infinity) return 0;   // déjà déclenché : on attend que le poing s'ouvre
-
-    const progression = Math.min((t - main.debutPoing) / DUREE_POING, 1);
-    if (progression >= 1) {
-        melanger();
-        afficherMessage('Nouvelle partie !');
-        main.debutPoing = Infinity;        // empêche de remélanger à chaque image
-    }
-    return progression;
-}
+// const ZONES = COULEURS.map((_, i) => ({ x: 40 + i * 410, y: H - 190, w: 380, h: 160 }));
+// const elScore = document.getElementById('score');
+// const elMessage = document.getElementById('message');
+//
+// let debutPartie = null;   // heure de début de la partie (performance.now())
+// let finPartie = null;     // heure de fin, quand les 6 formes sont rangées
+// let minuterieMessage = null;
+//
+// function dessinerZones() {
+//     ZONES.forEach((z, i) => {
+//         ctx.fillStyle = COULEURS[i] + '33';   // 20 % d'opacité
+//         ctx.fillRect(z.x, z.y, z.w, z.h);
+//         ctx.strokeStyle = COULEURS[i];
+//         ctx.lineWidth = 3;
+//         ctx.strokeRect(z.x, z.y, z.w, z.h);
+//     });
+// }
+//
+// // indice de la zone qui contient le centre de la forme, ou null
+// function zoneSous(f) {
+//     const i = ZONES.findIndex((z) =>
+//         f.x >= z.x && f.x <= z.x + z.w && f.y >= z.y && f.y <= z.y + z.h);
+//     return i === -1 ? null : i;
+// }
+//
+// // message qui s'efface au bout de 2,5 s
+// function afficherMessage(texte) {
+//     elMessage.textContent = texte;
+//     clearTimeout(minuterieMessage);
+//     minuterieMessage = setTimeout(() => { elMessage.textContent = ''; }, 2500);
+// }
+//
+// function majScore() {
+//     if (debutPartie === null) return;
+//     const nb = formes.filter((f) => f.rangee).length;
+//     if (nb === formes.length && finPartie === null) finPartie = performance.now();
+//     const duree = (finPartie ?? performance.now()) - debutPartie;
+//     const secondes = Math.floor(duree / 1000);
+//     elScore.textContent = (finPartie !== null ? 'Bravo ! ' : '') + `${nb} / ${formes.length} rangées · ${secondes} s`;
+// }
+//
+// // Étape 9 : poing maintenu une seconde
+//
+// const DUREE_POING = 1000;   // durée du poing à maintenir, en ms
+//
+// // renvoie la progression entre 0 et 1
+// function majPoing(main, t) {
+//     if (main.geste !== 'poing') {          // poing interrompu ou jamais commencé : on oublie
+//         main.debutPoing = null;
+//         return 0;
+//     }
+//     main.debutPoing ??= t;
+//     if (main.debutPoing === Infinity) return 0;   // déjà déclenché : on attend que le poing s'ouvre
+//
+//     const progression = Math.min((t - main.debutPoing) / DUREE_POING, 1);
+//     if (progression >= 1) {
+//         melanger();
+//         afficherMessage('Nouvelle partie !');
+//         main.debutPoing = Infinity;        // empêche de remélanger à chaque image
+//     }
+//     return progression;
+// }
 
 // anneau qui se remplit autour du curseur
 // function dessinerAnneau(progression) {
