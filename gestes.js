@@ -8,8 +8,10 @@ import { SIMULATION, demarrerCameraSimulee, creerDetecteurSimule } from './simul
 import { FilesetResolver, HandLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs';
 
 const video = document.getElementById('video');
-const calque = document.getElementById('calque');
+const calque = document.getElementById('mains');
+const calque2 = document.getElementById('dessin')
 const ctx = calque.getContext('2d');
+const ctx2 = calque2.getContext('2d');
 const W = calque.width, H = calque.height;          // 1280 x 720
 const etat = document.getElementById('etat');
 
@@ -286,18 +288,18 @@ function melanger() {
 }
 
 function dessinerForme(f) {
-    ctx.globalAlpha = f.rangee ? 0.55 : 1;
-    ctx.fillStyle = COULEURS[f.couleur];
-    ctx.beginPath();
-    if (f.type === 'cercle') ctx.arc(f.x, f.y, TAILLE, 0, 2 * Math.PI);
-    else ctx.rect(f.x - TAILLE, f.y - TAILLE, 2 * TAILLE, 2 * TAILLE);
-    ctx.fill();
+    ctx2.globalAlpha = f.rangee ? 0.55 : 1;
+    ctx2.fillStyle = COULEURS[f.couleur];
+    ctx2.beginPath();
+    if (f.type === 'cercle') ctx2.arc(f.x, f.y, TAILLE, 0, 2 * Math.PI);
+    else ctx2.rect(f.x - TAILLE, f.y - TAILLE, 2 * TAILLE, 2 * TAILLE);
+    ctx2.fill();
     if (mains.some((main) => main.tenue?.forme === f)) {   // la forme tenue est entourée de blanc
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 4;
-        ctx.stroke();
+        ctx2.strokeStyle = '#fff';
+        ctx2.lineWidth = 4;
+        ctx2.stroke();
     }
-    ctx.globalAlpha = 1;
+    ctx2.globalAlpha = 1;
 }
 
 // le curseur est-il sur la forme ? (marge de 20 % : viser à la main est moins précis)
