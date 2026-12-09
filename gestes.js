@@ -52,10 +52,6 @@ voirCamera.addEventListener('change', () => {
     video.hidden = !voirCamera.checked;
 });
 
-// Question 1. Quelle valeur de aspect obtenez-vous ? Votre caméra a-t-elle accepté la résolution demandée ?
-
-// Valeur de Aspect : 1.7. Résolution correcte
-
 // Étape 2 : le modèle MediaPipe
 
 let detecteur;
@@ -74,11 +70,6 @@ async function chargerModele() {
         numHands: 1,            // une seule main suffit pour ce jeu
     });
 }
-
-// Question 2. Quelle est la taille du fichier du modèle ? Le second chargement est-il plus rapide ? Pourquoi ?
-
-// 2 000 kB pour hand_landmarker.task et 7 800 kB pour vision_wasm_internal.wasm
-// C'est plus rapide car pas besoin mis en cache
 
 // Étape 3 : la boucle et le dessin de la main
 
@@ -171,10 +162,6 @@ function boucle(maintenant) {
     video.requestVideoFrameCallback(boucle);   // image suivante
 }
 
-// Question 3. Combien de millisecondes prend la détection sur votre poste ? Combien d'images par seconde obtenez-vous ? Que se passe-t-il pour l'affichage quand vous sortez la main du champ ?
-
-// 40 à 60 ms, une vingtaines d'ips, l'affichage disparaît lorsque la main sort du champ
-
 // Étape 4 : mesurer la main
 const elEcart = document.getElementById('ecart');
 const elDoigts = document.getElementById('doigts');
@@ -198,19 +185,6 @@ function mesurer(p) {
     const indexLoin = dist(p[8], p[0]) > dist(p[5], p[0]) * 1.15;
     return { ecart, nbTendus, indexLoin };
 }
-
-// Question 4. Complétez le tableau avec vos mesures. Le seuil de 0,35 vous paraît-il bien placé ?
-
-// 	                                 à 50 cm            à 1 m
-// écart brut, main ouverte             0.60              0.30
-// écart brut, pincement                0.07              0.05
-// écart normalisé, main ouverte        1.10              0.80
-// écart normalisé, pincement           0.20              0.17
-
-// Question 5. Fermez le poing. Que vaut l'écart pouce-index ? Pourquoi cela pose-t-il un problème pour reconnaître le pincement ? Que vaut indexLoin dans les deux cas ?
-
-// Lorsque je ferme le poing, l'écart vaut 0.50, et indexLoin est faux. C'est problématique car l'application
-// détecte que l'index est loin lorsque le poing ets fermé
 
 // Étape 5 : reconnaître le geste
 
@@ -243,9 +217,6 @@ function majGeste(brut) {
     }
 }
 
-// Question 6. Remplacez temporairement STABILITE par 1 et SORTIE_PINCE par 0,35. Approchez lentement les doigts : que constatez-vous ? Remettez les valeurs.
-// La détection alterne entre autre et pincement
-
 // Étape 6 : le curseur
 
 const ALPHA = 0.5;      // 1 = aucun lissage ; petit = stable mais en retard
@@ -275,9 +246,6 @@ function dessinerCurseur() {
         ctx.stroke();          // vide sinon
     }
 }
-
-// Test : essayez α = 0,2 puis α = 1. Essayez aussi, temporairement, le bout de l'index comme point de prise, et pincez : le curseur saute-t-il ?
-// Oui le curseur saute au moment du pincement
 
 // Étape 7 : attraper, déplacer, déposer
 
@@ -359,10 +327,6 @@ function deposer() {
         afficherMessage('Mauvaise couleur');
     }
 }
-
-// Question 7. Pourquoi ne pas écrire simplement if (geste === 'pincement') attraper(); ? Que se passerait-il ?
-// Sans relâcher le pincement, on peut attraper une nouvelle forme, et la forme attrapée ne suit pas le mouvement de la main sauf lorsqu'on dépasse de ses bords
-// car ça appelle attarper() à chaque appel
 
 // Étape 8 : les zones et le score
 const ZONES = COULEURS.map((_, i) => ({ x: 40 + i * 410, y: H - 190, w: 380, h: 160 }));
