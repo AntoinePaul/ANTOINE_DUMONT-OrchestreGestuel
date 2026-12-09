@@ -67,7 +67,7 @@ async function chargerModele() {
             delegate: 'GPU',      // calcul sur la carte graphique si possible
         },
         runningMode: 'VIDEO',   // suivi d'une image à l'autre
-        numHands: 1,            // une seule main suffit pour ce jeu
+        numHands: 2,            // une seule main suffit pour ce jeu
     });
 }
 
@@ -126,22 +126,28 @@ function boucle(maintenant) {
     dessinerZones();                 // les zones d'abord
     formes.forEach(dessinerForme);   // puis les formes, avant la main et le curseur
 
-    const p = res.landmarks[0];          // undefined si aucune main
-    if (p) {
-        const m = mesurer(p);
-        elEcart.textContent = m.ecart.toFixed(2);
-        elDoigts.textContent = m.nbTendus;
-        majGeste(classer(m, geste === 'pincement'));
-        majCurseur(p);
-        if (voirPoints.checked) dessinerMain(p, '#00e5ff');
-    } else {
-        elEcart.textContent = '–';
-        elDoigts.textContent = '–';
-        geste = 'aucune';
-        candidat = 'aucune';
-        compte = 0;
-        curseur = null;
-    }
+
+    res.landmarks.forEach((main, i) => {
+        if (voirPoints.checked) dessinerMain(main, i === 0 ? "#000000" : "#ffffff");
+        majCurseur(main);
+    });
+
+    // const p = res.landmarks[0];          // undefined si aucune main
+    // if (p) {
+    //     const m = mesurer(p);
+    //     elEcart.textContent = m.ecart.toFixed(2);
+    //     elDoigts.textContent = m.nbTendus;
+    //     majGeste(classer(m, geste === 'pincement'));
+    //     majCurseur(p);
+    //     if (voirPoints.checked) dessinerMain(p, '#00e5ff');
+    // } else {
+    //     elEcart.textContent = '–';
+    //     elDoigts.textContent = '–';
+    //     geste = 'aucune';
+    //     candidat = 'aucune';
+    //     compte = 0;
+    //     curseur = null;
+    // }
 
     // événements : comparaison du geste de l'image précédente et du geste courant
     const pinceAvant = gesteAvant === 'pincement';
