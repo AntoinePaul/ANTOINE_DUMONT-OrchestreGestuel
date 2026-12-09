@@ -151,8 +151,8 @@ function boucle(maintenant) {
 
         const pinceAvant = main.gesteAvant === 'pincement';
         const pinceMaintenant = main.geste === 'pincement';
-        //if (!pinceAvant && pinceMaintenant) attraper(main);
-        if (pinceMaintenant && main.tenue) deplacer(main);
+        if (!pinceAvant && pinceMaintenant) poserPinceau(main);
+        if (pinceMaintenant) dessiner(main);
         if (pinceAvant && !pinceMaintenant && main.tenue) deposer(main);
         main.gesteAvant = main.geste;
     });
@@ -321,10 +321,32 @@ function dessinerCurseur(curseur, geste) {
 //     }
 // }
 
+function poserPinceau(main) {
+    let x = main.curseur.x ;
+    let y = main.curseur.y ;
+    main.curseur.oldx = x ;
+    main.curseur.oldy = y ;
+
+}
+
 // function deplacer(main) {
 //     main.tenue.forme.x = main.curseur.x + main.tenue.dx;
 //     main.tenue.forme.y = main.curseur.y + main.tenue.dy;
 // }
+
+function dessiner(main) {
+    ctx2.moveTo(main.curseur.oldx, main.curseur.oldy);  // Point de départ
+    ctx2.lineTo(main.curseur.x, main.curseur.y); // Point d'arrivée
+    main.curseur.oldx = main.curseur.x ;
+    main.curseur.oldy = main.curseur.y ;
+
+    ctx2.strokeStyle = "red"; // Couleur
+    ctx2.lineWidth = 10;       // Épaisseur
+
+    ctx2.stroke(); // Dessiner la ligne
+}
+
+
 
 // function deposer(main) {
 //     const f = main.tenue.forme;
