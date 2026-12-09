@@ -129,7 +129,7 @@ function boucle(maintenant) {
 
     res.landmarks.forEach((main, i) => {
         if (voirPoints.checked) dessinerMain(main, i === 0 ? "#000000" : "#ffffff");
-        majCurseur(main);
+        curseurs[i] = majCurseur(main, curseurs[i]);
     });
 
     // const p = res.landmarks[0];          // undefined si aucune main
@@ -159,8 +159,13 @@ function boucle(maintenant) {
 
     majScore();
     const progression = majPoing(maintenant);
-    dessinerCurseur();
-    if (curseur && progression > 0) dessinerAnneau(progression);
+
+    curseurs.forEach((c) => {
+        dessinerCurseur(c)
+        // if (curseur && progression > 0) dessinerAnneau(progression);
+    });
+    // dessinerCurseur();
+
 
     elGeste.textContent = geste;
     elGeste.className = `pastille ${geste}`;
@@ -226,10 +231,10 @@ function majGeste(brut) {
 // Étape 6 : le curseur
 
 const ALPHA = 0.5;      // 1 = aucun lissage ; petit = stable mais en retard
-let curseur = null;     // position en pixels du canvas
+let curseurs = [null, null];     // position en pixels du canvas
 
 // point de prise : milieu entre le bout du pouce (4) et le bout de l'index (8)
-function majCurseur(p) {
+function majCurseur(p, curseur) {
     const prise = versEcran({ x: (p[4].x + p[8].x) / 2, y: (p[4].y + p[8].y) / 2 });
     if (curseur === null) {
         curseur = prise;
@@ -237,9 +242,10 @@ function majCurseur(p) {
         curseur.x += ALPHA * (prise.x - curseur.x);
         curseur.y += ALPHA * (prise.y - curseur.y);
     }
+    return curseur;
 }
 
-function dessinerCurseur() {
+function dessinerCurseur(curseur) {
     if (!curseur) return;
     ctx.beginPath();
     ctx.arc(curseur.x, curseur.y, 14, 0, 2 * Math.PI);
@@ -302,22 +308,22 @@ function contient(f, c) {
     return Math.abs(c.x - f.x) <= r && Math.abs(c.y - f.y) <= r;
 }
 
-function attraper() {
-    for (let i = formes.length - 1; i >= 0; i--) {   // la dernière dessinée est au-dessus
-        const f = formes[i];
-        if (!f.rangee && contient(f, curseur)) {
-            tenue = { forme: f, dx: f.x - curseur.x, dy: f.y - curseur.y };
-            formes.splice(i, 1);   // premier plan : on la remet en fin de tableau
-            formes.push(f);
-            return;
-        }
-    }
-}
+// function attraper() {
+//     for (let i = formes.length - 1; i >= 0; i--) {   // la dernière dessinée est au-dessus
+//         const f = formes[i];
+//         if (!f.rangee && contient(f, curseur)) {
+//             tenue = { forme: f, dx: f.x - curseur.x, dy: f.y - curseur.y };
+//             formes.splice(i, 1);   // premier plan : on la remet en fin de tableau
+//             formes.push(f);
+//             return;
+//         }
+//     }
+// }
 
-function deplacer() {
-    tenue.forme.x = curseur.x + tenue.dx;
-    tenue.forme.y = curseur.y + tenue.dy;
-}
+// function deplacer() {
+//     tenue.forme.x = curseur.x + tenue.dx;
+//     tenue.forme.y = curseur.y + tenue.dy;
+// }
 
 function deposer() {
     const f = tenue.forme;
@@ -400,10 +406,10 @@ function majPoing(t) {
 }
 
 // anneau qui se remplit autour du curseur
-function dessinerAnneau(progression) {
-    ctx.beginPath();
-    ctx.arc(curseur.x, curseur.y, 40, -Math.PI / 2, -Math.PI / 2 + progression * 2 * Math.PI);
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 8;
-    ctx.stroke();
-}
+// function dessinerAnneau(progression) {
+//     ctx.beginPath();
+//     ctx.arc(curseur.x, curseur.y, 40, -Math.PI / 2, -Math.PI / 2 + progression * 2 * Math.PI);
+//     ctx.strokeStyle = '#fff';
+//     ctx.lineWidth = 8;
+//     ctx.stroke();
+// }
