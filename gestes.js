@@ -77,6 +77,10 @@ const voirPoints = document.getElementById('voirPoints');
 const elDuree = document.getElementById('duree');
 const elIps = document.getElementById('ips');
 
+// Les landmarks sont recréés à chaque image. L'objet main précédent sert à
+// restaurer l'état attaché à chaque main sur le nouveau tableau de points.
+let mains = [];
+
 // Effet miroir : la vidéo est affichée retournée, le point l'est donc aussi (x -> 1 - x)
 const versEcran = (p) => ({ x: (1 - p.x) * W, y: p.y * H });
 
@@ -127,48 +131,50 @@ function boucle(maintenant) {
     formes.forEach(dessinerForme);   // puis les formes, avant la main et le curseur
 
 
-    res.landmarks.forEach((main, i) => {
+    const mainsPrecedentes = mains;
+    mains = res.landmarks;
+    mains.forEach((main, i) => {
+        const precedente = mainsPrecedentes[i];
+        main.curseur = precedente?.curseur ?? null;
+        main.geste = precedente?.geste ?? 'aucune';
+        main.candidat = precedente?.candidat ?? 'aucune';
+        main.compte = precedente?.compte ?? 0;
+        main.gesteAvant = precedente?.gesteAvant ?? 'aucune';
+        main.tenue = precedente?.tenue ?? null;
+        main.debutPoing = precedente?.debutPoing ?? null;
         if (voirPoints.checked) dessinerMain(main, i === 0 ? "#000000" : "#ffffff");
-        curseurs[i] = majCurseur(main, curseurs[i]);
+        main.mesure = mesurer(main);
+        main.curseur = majCurseur(main, main.curseur);
+        majGeste(main, classer(main.mesure, main.geste === 'pincement'));
+
+        const pinceAvant = main.gesteAvant === 'pincement';
+        const pinceMaintenant = main.geste === 'pincement';
+        if (!pinceAvant && pinceMaintenant) attraper(main);
+        if (pinceMaintenant && main.tenue) deplacer(main);
+        if (pinceAvant && !pinceMaintenant && main.tenue) deposer(main);
+        main.gesteAvant = main.geste;
     });
 
-    // const p = res.landmarks[0];          // undefined si aucune main
-    // if (p) {
-    //     const m = mesurer(p);
-    //     elEcart.textContent = m.ecart.toFixed(2);
-    //     elDoigts.textContent = m.nbTendus;
-    //     majGeste(classer(m, geste === 'pincement'));
-    //     majCurseur(p);
-    //     if (voirPoints.checked) dessinerMain(p, '#00e5ff');
-    // } else {
-    //     elEcart.textContent = '–';
-    //     elDoigts.textContent = '–';
-    //     geste = 'aucune';
-    //     candidat = 'aucune';
-    //     compte = 0;
-    //     curseur = null;
-    // }
-
-    // événements : comparaison du geste de l'image précédente et du geste courant
-    const pinceAvant = gesteAvant === 'pincement';
-    const pinceMaintenant = geste === 'pincement';
-    if (!pinceAvant && pinceMaintenant) attraper();
-    if (pinceMaintenant && tenue) deplacer();
-    if (pinceAvant && !pinceMaintenant && tenue) deposer();
-    gesteAvant = geste;
+    const mainActive = mains[0];
+    if (mainActive) {
+        elEcart.textContent = mainActive.mesure.ecart.toFixed(2);
+        elDoigts.textContent = mainActive.mesure.nbTendus;
+        elGeste.textContent = mainActive.geste;
+        elGeste.className = `pastille ${mainActive.geste}`;
+    } else {
+        elEcart.textContent = '–';
+        elDoigts.textContent = '–';
+        elGeste.textContent = 'aucune';
+        elGeste.className = 'pastille aucune';
+    }
 
     majScore();
-    const progression = majPoing(maintenant);
+    const progression = mainActive ? majPoing(mainActive, maintenant) : 0;
 
-    curseurs.forEach((c) => {
-        dessinerCurseur(c)
-        // if (curseur && progression > 0) dessinerAnneau(progression);
+    mains.forEach((main) => {
+        dessinerCurseur(main.curseur, main.geste)
+        // if (main.curseur && progression > 0) dessinerAnneau(progression);
     });
-    // dessinerCurseur();
-
-
-    elGeste.textContent = geste;
-    elGeste.className = `pastille ${geste}`;
 
     video.requestVideoFrameCallback(boucle);   // image suivante
 }
@@ -214,25 +220,20 @@ function classer(m, pinceAvant) {
     return 'autre';
 }
 
-let geste = 'aucune';                    // geste confirmé
-let candidat = 'aucune', compte = 0;     // geste en attente de confirmation
-
 // ne change le geste confirmé qu'après STABILITE images identiques
-function majGeste(brut) {
-    if (brut === geste) {
-        compte = 0;
+function majGeste(main, brut) {
+    if (brut === main.geste) {
+        main.compte = 0;
     } else {
-        if (brut === candidat) compte++;
-        else { candidat = brut; compte = 1; }
-        if (compte >= STABILITE) { geste = brut; compte = 0; }
+        if (brut === main.candidat) main.compte++;
+        else { main.candidat = brut; main.compte = 1; }
+        if (main.compte >= STABILITE) { main.geste = brut; main.compte = 0; }
     }
 }
 
 // Étape 6 : le curseur
 
 const ALPHA = 0.5;      // 1 = aucun lissage ; petit = stable mais en retard
-let curseurs = [null, null];     // position en pixels du canvas
-
 // point de prise : milieu entre le bout du pouce (4) et le bout de l'index (8)
 function majCurseur(p, curseur) {
     const prise = versEcran({ x: (p[4].x + p[8].x) / 2, y: (p[4].y + p[8].y) / 2 });
@@ -245,7 +246,7 @@ function majCurseur(p, curseur) {
     return curseur;
 }
 
-function dessinerCurseur(curseur) {
+function dessinerCurseur(curseur, geste) {
     if (!curseur) return;
     ctx.beginPath();
     ctx.arc(curseur.x, curseur.y, 14, 0, 2 * Math.PI);
@@ -264,8 +265,6 @@ function dessinerCurseur(curseur) {
 const COULEURS = ['#7a2e8e', '#e08a1e', '#1f9d6b'];   // violet, orange, vert
 const TAILLE = 46;        // rayon du cercle ou demi-côté du carré, en pixels
 let formes = [];
-let tenue = null;         // pendant un déplacement : { forme, dx, dy }
-let gesteAvant = 'aucune';
 
 // 6 formes : 3 cercles et 3 carrés, une de chaque couleur par type
 function melanger() {
@@ -281,7 +280,7 @@ function melanger() {
             rangee: false,
         });
     }
-    tenue = null;
+    mains.forEach((main) => { main.tenue = null; main.debutPoing = null; });
     debutPartie = performance.now();
     finPartie = null;
 }
@@ -293,7 +292,7 @@ function dessinerForme(f) {
     if (f.type === 'cercle') ctx.arc(f.x, f.y, TAILLE, 0, 2 * Math.PI);
     else ctx.rect(f.x - TAILLE, f.y - TAILLE, 2 * TAILLE, 2 * TAILLE);
     ctx.fill();
-    if (tenue && tenue.forme === f) {   // la forme tenue est entourée de blanc
+    if (mains.some((main) => main.tenue?.forme === f)) {   // la forme tenue est entourée de blanc
         ctx.strokeStyle = '#fff';
         ctx.lineWidth = 4;
         ctx.stroke();
@@ -308,26 +307,26 @@ function contient(f, c) {
     return Math.abs(c.x - f.x) <= r && Math.abs(c.y - f.y) <= r;
 }
 
-// function attraper() {
-//     for (let i = formes.length - 1; i >= 0; i--) {   // la dernière dessinée est au-dessus
-//         const f = formes[i];
-//         if (!f.rangee && contient(f, curseur)) {
-//             tenue = { forme: f, dx: f.x - curseur.x, dy: f.y - curseur.y };
-//             formes.splice(i, 1);   // premier plan : on la remet en fin de tableau
-//             formes.push(f);
-//             return;
-//         }
-//     }
-// }
+function attraper(main) {
+    for (let i = formes.length - 1; i >= 0; i--) {   // la dernière dessinée est au-dessus
+        const f = formes[i];
+        if (!f.rangee && contient(f, main.curseur)) {
+            main.tenue = { forme: f, dx: f.x - main.curseur.x, dy: f.y - main.curseur.y };
+            formes.splice(i, 1);
+            formes.push(f);
+            return;
+        }
+    }
+}
 
-// function deplacer() {
-//     tenue.forme.x = curseur.x + tenue.dx;
-//     tenue.forme.y = curseur.y + tenue.dy;
-// }
+function deplacer(main) {
+    main.tenue.forme.x = main.curseur.x + main.tenue.dx;
+    main.tenue.forme.y = main.curseur.y + main.tenue.dy;
+}
 
-function deposer() {
-    const f = tenue.forme;
-    tenue = null;
+function deposer(main) {
+    const f = main.tenue.forme;
+    main.tenue = null;
     const z = zoneSous(f);
     if (z === null) return;                 // hors de toute zone : elle reste où elle est
     if (z === f.couleur) {                  // bonne zone : rangée
@@ -385,22 +384,21 @@ function majScore() {
 // Étape 9 : poing maintenu une seconde
 
 const DUREE_POING = 1000;   // durée du poing à maintenir, en ms
-let debutPoing = null;      // instant où le poing a commencé (Infinity : action déjà faite)
 
 // renvoie la progression entre 0 et 1
-function majPoing(t) {
-    if (geste !== 'poing') {          // poing interrompu ou jamais commencé : on oublie
-        debutPoing = null;
+function majPoing(main, t) {
+    if (main.geste !== 'poing') {          // poing interrompu ou jamais commencé : on oublie
+        main.debutPoing = null;
         return 0;
     }
-    debutPoing ??= t;
-    if (debutPoing === Infinity) return 0;   // déjà déclenché : on attend que le poing s'ouvre
+    main.debutPoing ??= t;
+    if (main.debutPoing === Infinity) return 0;   // déjà déclenché : on attend que le poing s'ouvre
 
-    const progression = Math.min((t - debutPoing) / DUREE_POING, 1);
+    const progression = Math.min((t - main.debutPoing) / DUREE_POING, 1);
     if (progression >= 1) {
         melanger();
         afficherMessage('Nouvelle partie !');
-        debutPoing = Infinity;        // empêche de remélanger à chaque image
+        main.debutPoing = Infinity;        // empêche de remélanger à chaque image
     }
     return progression;
 }
