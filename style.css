@@ -1,0 +1,40 @@
+:root {
+  --fond: #f6f5f2;
+  --texte: #1d1d1f;
+  --accent: #7a2e8e;
+  --discret: #6b6b70;
+  --cadre: #d8d6d0;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--fond); color: var(--texte); line-height: 1.45; }
+
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--cadre); background: white; }
+header h1 { font-size: 1.3rem; margin: 0 12px 0 0; }
+#etat { color: var(--discret); font-size: .9rem; }
+
+button { font: inherit; padding: 6px 14px; border: 1px solid var(--cadre); border-radius: 6px; background: white; cursor: pointer; }
+button.principal { background: var(--accent); color: white; border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+label { display: inline-flex; gap: 6px; align-items: center; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; padding: 20px; align-items: start; }
+@media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+
+/* La vidéo est retournée (effet miroir) ; le canvas ne l'est pas : on retourne les points en JavaScript */
+#scene { position: relative; aspect-ratio: 16 / 9; background: #111; border-radius: 10px; overflow: hidden; }
+#scene video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: .55; }
+#scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+aside { background: white; border: 1px solid var(--cadre); border-radius: 10px; padding: 4px 16px 16px; }
+aside h2 { font-size: 1rem; margin: 16px 0 6px; }
+aside ul { padding-left: 18px; margin: 0; }
+.mesures { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: .9rem; }
+.mesures dt { color: var(--discret); }
+.mesures dd { margin: 0; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.pastille { display: inline-block; padding: 0 10px; border-radius: 999px; background: #e4e6ec; font-family: system-ui, sans-serif; font-weight: 600; }
+.pastille.pincement { background: var(--accent); color: white; }
+.pastille.poing { background: #c2410c; color: white; }
+.score { font-size: 1.6rem; font-weight: 700; margin: 0; }
+.message { min-height: 1.5em; margin: 4px 0 0; color: var(--accent); font-weight: 600; }
+.aide { font-size: .82rem; color: var(--discret); }
