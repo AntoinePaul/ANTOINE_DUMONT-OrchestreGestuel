@@ -162,7 +162,7 @@ function boucle(maintenant) {
         main.gesteAvant = main.geste;
         main.progression = majPoing(main, maintenant, indexCouleur);
 
-        dessinerCurseur(main);
+        dessinerCurseur(main, getColor(indexCouleur));
         if (main.curseur && main.progression > 0) dessinerAnneau(main);
         etatsMains[coteMain] = main;
         mainsActives.push(main);
@@ -256,7 +256,7 @@ function majCurseur(p, curseur) {
     return curseur;
 }
 
-function dessinerCurseur(main) {
+function dessinerCurseur(main, color) {
     let curseur = main.curseur;
     let geste = main.geste;
 
@@ -264,10 +264,10 @@ function dessinerCurseur(main) {
     ctx.beginPath();
     ctx.arc(curseur.x, curseur.y, 14, 0, 2 * Math.PI);
     if (geste === 'pincement') {
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = color;
         ctx.fill();            // plein quand on pince
     } else {
-        ctx.strokeStyle = '#fff';
+        ctx.strokeStyle = color;
         ctx.lineWidth = 3;
         ctx.stroke();          // vide sinon
     }
