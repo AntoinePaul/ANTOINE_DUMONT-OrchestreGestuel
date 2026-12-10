@@ -152,7 +152,7 @@ function boucle(maintenant) {
         const pinceAvant = main.gesteAvant === 'pincement';
         const pinceMaintenant = main.geste === 'pincement';
         if (!pinceAvant && pinceMaintenant) poserPinceau(main);
-        if (pinceMaintenant) dessiner(main);
+        if (pinceMaintenant) dessiner(main, i === 0 ? 'red' : 'blue');
         if (pinceAvant && !pinceMaintenant && main.tenue) deposer(main);
         main.gesteAvant = main.geste;
     });
@@ -174,7 +174,7 @@ function boucle(maintenant) {
     //const progression = mainActive ? majPoing(mainActive, maintenant) : 0;
 
     mains.forEach((main) => {
-        dessinerCurseur(main.curseur, main.geste)
+        dessinerCurseur(main)
         // if (main.curseur && progression > 0) dessinerAnneau(progression);
     });
 
@@ -248,7 +248,10 @@ function majCurseur(p, curseur) {
     return curseur;
 }
 
-function dessinerCurseur(curseur, geste) {
+function dessinerCurseur(main) {
+    let curseur = main.curseur;
+    let geste = main.geste;
+
     if (!curseur) return;
     ctx.beginPath();
     ctx.arc(curseur.x, curseur.y, 14, 0, 2 * Math.PI);
@@ -334,13 +337,14 @@ function poserPinceau(main) {
 //     main.tenue.forme.y = main.curseur.y + main.tenue.dy;
 // }
 
-function dessiner(main) {
+function dessiner(main, color) {
+    ctx2.beginPath();
     ctx2.moveTo(main.curseur.oldx, main.curseur.oldy);  // Point de départ
     ctx2.lineTo(main.curseur.x, main.curseur.y); // Point d'arrivée
     main.curseur.oldx = main.curseur.x ;
     main.curseur.oldy = main.curseur.y ;
 
-    ctx2.strokeStyle = "red"; // Couleur
+    ctx2.strokeStyle = color; // Couleur
     ctx2.lineWidth = 10;       // Épaisseur
     ctx.lineCap = "round";
 
