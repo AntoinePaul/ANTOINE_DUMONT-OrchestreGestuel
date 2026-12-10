@@ -156,6 +156,9 @@ function boucle(maintenant) {
         if (pinceAvant && !pinceMaintenant && main.tenue) deposer(main);
         main.gesteAvant = main.geste;
         main.progression = majPoing(main, maintenant, i);
+
+        dessinerCurseur(main)
+        if (main.curseur && main.progression > 0) dessinerAnneau(main);
     });
 
     const mainActive = mains[0];
@@ -173,11 +176,6 @@ function boucle(maintenant) {
 
     //majScore();
     // const progression = mainActive ? majPoing(mainActive, maintenant) : 0;
-
-    mains.forEach((main) => {
-        dessinerCurseur(main)
-        if (main.curseur && main.progression > 0) dessinerAnneau(main);
-    });
 
     video.requestVideoFrameCallback(boucle);   // image suivante
 }
