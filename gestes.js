@@ -144,7 +144,7 @@ function boucle(maintenant) {
         main.gesteAvant = precedente?.gesteAvant ?? 'aucune';
         main.tenue = precedente?.tenue ?? null;
         main.debutPoing = precedente?.debutPoing ?? null;
-        if (voirPoints.checked) dessinerMain(main, i === 0 ? "#000000" : "#ffffff");
+        if (voirPoints.checked) dessinerMain(main);
         main.mesure = mesurer(main);
         main.curseur = majCurseur(main, main.curseur);
         majGeste(main, classer(main.mesure, main.geste === 'pincement'));
@@ -152,7 +152,7 @@ function boucle(maintenant) {
         const pinceAvant = main.gesteAvant === 'pincement';
         const pinceMaintenant = main.geste === 'pincement';
         if (!pinceAvant && pinceMaintenant) poserPinceau(main);
-        if (pinceMaintenant) dessiner(main, i === 0 ? 'red' : 'blue');
+        if (pinceMaintenant) dessiner(main, getColor(i));
         if (pinceAvant && !pinceMaintenant && main.tenue) deposer(main);
         main.gesteAvant = main.geste;
     });
@@ -440,3 +440,9 @@ function dessiner(main, color) {
 //     ctx.lineWidth = 8;
 //     ctx.stroke();
 // }
+
+let colors = ['red', 'blue'];
+
+function getColor(index){
+    return colors[index];
+}
