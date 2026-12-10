@@ -342,6 +342,7 @@ function dessiner(main) {
 
     ctx2.strokeStyle = "red"; // Couleur
     ctx2.lineWidth = 10;       // Épaisseur
+    ctx.lineCap = "round";
 
     ctx2.stroke(); // Dessiner la ligne
 }
