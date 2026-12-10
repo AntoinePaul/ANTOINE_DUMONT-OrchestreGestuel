@@ -349,3 +349,10 @@ function nextColor(index){
     let nextColorIndex =  (allColors.indexOf(previousColor) + 1) % allColors.length;
     colors[index] = allColors[nextColorIndex];
 }
+
+function clearCanvas(){
+    ctx2.clearRect(0,0,W,H);
+}
+
+let clearBtn = document.getElementById("clear");
+clearBtn.addEventListener("click", clearCanvas);
