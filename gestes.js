@@ -485,7 +485,6 @@ function getColor(index){
 
 function nextColor(index){
     let previousColor = colors[index]
-    let nextColorIndex = allColors.indexOf(previousColor) + 1;
-    console.log("nci : " + nextColorIndex);
+    let nextColorIndex =  (allColors.indexOf(previousColor) + 1) % allColors.length;
     colors[index] = allColors[nextColorIndex];
 }
