@@ -144,7 +144,7 @@ function boucle(maintenant) {
         main.gesteAvant = precedente?.gesteAvant ?? 'aucune';
         main.tenue = precedente?.tenue ?? null;
         main.debutPoing = precedente?.debutPoing ?? null;
-        if (voirPoints.checked) dessinerMain(main);
+        if (voirPoints.checked) dessinerMain(main, getColor(i));
         main.mesure = mesurer(main);
         main.curseur = majCurseur(main, main.curseur);
         majGeste(main, classer(main.mesure, main.geste === 'pincement'));
@@ -155,6 +155,7 @@ function boucle(maintenant) {
         if (pinceMaintenant) dessiner(main, getColor(i));
         if (pinceAvant && !pinceMaintenant && main.tenue) deposer(main);
         main.gesteAvant = main.geste;
+        main.progression = majPoing(main, maintenant, i);
     });
 
     const mainActive = mains[0];
@@ -171,11 +172,11 @@ function boucle(maintenant) {
     }
 
     //majScore();
-    //const progression = mainActive ? majPoing(mainActive, maintenant) : 0;
+    // const progression = mainActive ? majPoing(mainActive, maintenant) : 0;
 
     mains.forEach((main) => {
         dessinerCurseur(main)
-        // if (main.curseur && progression > 0) dessinerAnneau(progression);
+        if (main.curseur && main.progression > 0) dessinerAnneau(main);
     });
 
     video.requestVideoFrameCallback(boucle);   // image suivante
@@ -441,8 +442,50 @@ function dessiner(main, color) {
 //     ctx.stroke();
 // }
 
+// Étape 9 : poing maintenu une seconde
+
+const DUREE_POING = 1000;   // durée du poing à maintenir, en ms
+
+// renvoie la progression entre 0 et 1
+function majPoing(main, t, i) {
+    if (main.geste !== 'poing') {          // poing interrompu ou jamais commencé : on oublie
+        main.debutPoing = null;
+        return 0;
+    }
+    main.debutPoing ??= t;
+    if (main.debutPoing === Infinity) return 0;   // déjà déclenché : on attend que le poing s'ouvre
+
+    const progression = Math.min((t - main.debutPoing) / DUREE_POING, 1);
+    if (progression >= 1) {
+        nextColor(i);
+        // afficherMessage('Nouvelle partie !');
+        main.debutPoing = Infinity;        // empêche de remélanger à chaque image
+    }
+    return progression;
+}
+
+// anneau qui se remplit autour du curseur
+function dessinerAnneau(main) {
+    let progression = main.progression;
+    let curseur = main.curseur;
+
+    ctx.beginPath();
+    ctx.arc(curseur.x, curseur.y, 40, -Math.PI / 2, -Math.PI / 2 + progression * 2 * Math.PI);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 8;
+    ctx.stroke();
+}
+
 let colors = ['red', 'blue'];
+let allColors = ['red', 'blue', 'yellow', 'purple', 'green', 'orange', 'pink']
 
 function getColor(index){
     return colors[index];
+}
+
+function nextColor(index){
+    let previousColor = colors[index]
+    let nextColorIndex = allColors.indexOf(previousColor) + 1;
+    console.log("nci : " + nextColorIndex);
+    colors[index] = allColors[nextColorIndex];
 }
