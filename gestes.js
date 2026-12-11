@@ -340,20 +340,20 @@ function majPoing(main, t, i) {
 function poingFermeAction(mains){
 
     let progressionCount = 0;
-    let oneProgressionFinished = false;
+    let progressionFinishedCount = 0;
     for(let i = 0; i < mains.length; i++){
         if(mains[i].progression >= 1)
-            oneProgressionFinished = true;
+            progressionFinishedCount++;
         if(mains[i].progression >= 0.7)
             progressionCount++;
     }
 
-    if (progressionCount === 2 && oneProgressionFinished) {
+    if (progressionFinishedCount === 2) {
         clearCanvas();
         mains.forEach((main) => {
             main.debutPoing = Infinity;
         })
-    } else {
+    } else if(progressionCount < 2) {
         mains.forEach((main) => {
             unPoingFerme(main, main.indexCouleur)
         });
