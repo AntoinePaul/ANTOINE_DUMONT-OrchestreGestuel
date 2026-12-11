@@ -133,9 +133,17 @@ function boucle(maintenant) {
 
     const etiquettesMains = res.handedness ?? [];
     const mainsActives = [];
+
+    const vues = new Set();
     res.landmarks.forEach((pointsMain, indexDetection) => {
-        const coteMain = etiquettesMains[indexDetection]?.[0]?.categoryName;
+        let coteMain = etiquettesMains[indexDetection]?.[0]?.categoryName;
         if (coteMain !== 'Left' && coteMain !== 'Right') return;
+
+        if (vues.has(coteMain)) {                       // étiquette en double
+            coteMain = coteMain === 'Left' ? 'Right' : 'Left';
+            if (vues.has(coteMain)) return;
+        }
+        vues.add(coteMain);
 
         // Les points sont recréés à chaque image ; on reprend l'état associé
         // à ce côté. Une main absente ne peut donc pas hériter de l'autre état.
@@ -158,7 +166,6 @@ function boucle(maintenant) {
         const pinceMaintenant = main.geste === 'pincement';
         if (!pinceAvant && pinceMaintenant) poserPinceau(main);
         if (pinceMaintenant) dessiner(main, getColor(indexCouleur));
-        if (pinceAvant && !pinceMaintenant && main.tenue) deposer(main);
         main.gesteAvant = main.geste;
         main.progression = majPoing(main, maintenant, indexCouleur);
 
@@ -167,6 +174,10 @@ function boucle(maintenant) {
         etatsMains[coteMain] = main;
         mainsActives.push(main);
     });
+
+    for (const cote of ['Left', 'Right']) {
+        if (!vues.has(cote)) etatsMains[cote] = null;
+    }
 
     // Le panneau existant n'affiche qu'un geste ; il montre Left si elle est
     // présente, sinon Right. Les deux mains restent traitées ci-dessus.
@@ -244,11 +255,12 @@ function majGeste(main, brut) {
 // Étape 6 : le curseur
 
 const ALPHA = 0.5;      // 1 = aucun lissage ; petit = stable mais en retard
+const SAUT_MAX = 150;
 // point de prise : milieu entre le bout du pouce (4) et le bout de l'index (8)
 function majCurseur(p, curseur) {
     const prise = versEcran({ x: (p[4].x + p[8].x) / 2, y: (p[4].y + p[8].y) / 2 });
-    if (curseur === null) {
-        curseur = prise;
+    if (curseur === null || Math.hypot(prise.x - curseur.x, prise.y - curseur.y) > SAUT_MAX) {
+        curseur = { x: prise.x, y: prise.y, oldx: prise.x, oldy: prise.y };
     } else {
         curseur.x += ALPHA * (prise.x - curseur.x);
         curseur.y += ALPHA * (prise.y - curseur.y);
