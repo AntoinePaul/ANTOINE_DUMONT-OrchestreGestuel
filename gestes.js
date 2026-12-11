@@ -4,8 +4,11 @@
 // Éléments de la page : demarrer, voirCamera, voirPoints, etat, video, calque,
 //                       ips, duree, ecart, doigts, geste, score, message
 
-import { SIMULATION, demarrerCameraSimulee, creerDetecteurSimule } from './simulation.js';
-import { FilesetResolver, HandLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs';
+import {creerDetecteurSimule, demarrerCameraSimulee, SIMULATION} from './simulation.js';
+import {
+    FilesetResolver,
+    HandLandmarker
+} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs';
 
 const video = document.getElementById('video');
 const calque = document.getElementById('mains');
@@ -150,6 +153,7 @@ function boucle(maintenant) {
         const main = pointsMain;
         const etatPrecedent = etatsMains[coteMain];
         const indexCouleur = coteMain === 'Left' ? 0 : 1;
+        main.indexCouleur = indexCouleur;
         main.curseur = etatPrecedent?.curseur ?? null;
         main.geste = etatPrecedent?.geste ?? 'aucune';
         main.candidat = etatPrecedent?.candidat ?? 'aucune';
@@ -193,6 +197,8 @@ function boucle(maintenant) {
         elGeste.textContent = 'aucune';
         elGeste.className = 'pastille aucune';
     }
+
+    poingFermeAction(mainsActives);
 
     //majScore();
     // const progression = mainActive ? majPoing(mainActive, maintenant) : 0;
@@ -328,13 +334,37 @@ function majPoing(main, t, i) {
     main.debutPoing ??= t;
     if (main.debutPoing === Infinity) return 0;   // déjà déclenché : on attend que le poing s'ouvre
 
-    const progression = Math.min((t - main.debutPoing) / DUREE_POING, 1);
-    if (progression >= 1) {
-        nextColor(i);
-        // afficherMessage('Nouvelle partie !');
-        main.debutPoing = Infinity;        // empêche de remélanger à chaque image
+    return Math.min((t - main.debutPoing) / DUREE_POING, 1);
+}
+
+function poingFermeAction(mains){
+
+    let progressionCount = 0;
+    let oneProgressionFinished = false;
+    for(let i = 0; i < mains.length; i++){
+        if(mains[i].progression >= 1)
+            oneProgressionFinished = true;
+        if(mains[i].progression >= 0.7)
+            progressionCount++;
     }
-    return progression;
+
+    if (progressionCount === 2 && oneProgressionFinished) {
+        clearCanvas();
+        mains.forEach((main) => {
+            main.debutPoing = Infinity;
+        })
+    } else {
+        mains.forEach((main) => {
+            unPoingFerme(main, main.indexCouleur)
+        });
+    }
+}
+
+function unPoingFerme(main, i){
+    if(main.progression < 1) return;
+
+    nextColor(i);
+    main.debutPoing = Infinity;        // empêche de remélanger à chaque image
 }
 
 // anneau qui se remplit autour du curseur
