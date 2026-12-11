@@ -311,7 +311,7 @@ function dessiner(main, color) {
     main.curseur.oldy = main.curseur.y ;
 
     ctx2.strokeStyle = color; // Couleur
-    ctx2.lineWidth = 10;       // Épaisseur
+    ctx2.lineWidth = 100 *  dist(main[0], main[9]);       // Épaisseur
     ctx2.lineCap = "round";
 
     ctx2.stroke(); // Dessiner la ligne
