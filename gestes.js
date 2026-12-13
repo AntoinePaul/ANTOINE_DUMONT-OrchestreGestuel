@@ -185,7 +185,15 @@ function attribuerCotes() {
 }
 
 // Effet miroir : la vidéo est affichée retournée, le point l'est donc aussi (x -> 1 - x)
-const versEcran = (p) => ({ x: (1 - p.x) * W, y: p.y * H });
+const ZOOM = 1.25;   // 1 = pas de zoom
+
+const versEcran = (p) => ({
+    x: ((1 - p.x - 0.5) * ZOOM + 0.5) * W,
+    y: ((p.y - 0.5) * ZOOM + 0.5) * H,
+});
+
+video.style.scale = ZOOM;
+document.getElementById('scene').style.overflow = 'hidden';
 
 const SEGMENTS = [
     [0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8],
@@ -349,7 +357,11 @@ const ALPHA = 0.5;      // 1 = aucun lissage ; petit = stable mais en retard
 const SAUT_MAX = 300;
 // point de prise : milieu entre le bout du pouce (4) et le bout de l'index (8)
 function majCurseur(p, curseur) {
-    const prise = versEcran({ x: (p[4].x + p[8].x) / 2, y: (p[4].y + p[8].y) / 2 });
+    const brut = versEcran({ x: (p[4].x + p[8].x) / 2, y: (p[4].y + p[8].y) / 2 });
+    const prise = {
+        x: Math.min(Math.max(brut.x, 0), W),
+        y: Math.min(Math.max(brut.y, 0), H),
+    };
     if (curseur === null || Math.hypot(prise.x - curseur.x, prise.y - curseur.y) > SAUT_MAX) {
         curseur = { x: prise.x, y: prise.y, oldx: prise.x, oldy: prise.y };
     } else {
