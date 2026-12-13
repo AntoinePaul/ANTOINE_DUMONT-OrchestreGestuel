@@ -73,6 +73,9 @@ async function chargerModele() {
         },
         runningMode: 'VIDEO',   // suivi d'une image à l'autre
         numHands: 2,            // permet de suivre les deux mains simultanément
+        minHandDetectionConfidence: 0.4,
+        minHandPresenceConfidence: 0.3,
+        minTrackingConfidence: 0.3,
     });
 }
 
@@ -84,7 +87,102 @@ const elIps = document.getElementById('ips');
 
 // Chaque main garde son état par côté (Left/Right), indépendamment de l'ordre
 // dans lequel MediaPipe renvoie les détections d'une image à l'autre.
-const etatsMains = { Left: null, Right: null };
+
+let pistes = [];
+
+const DIST_MAX = 0.35;       // déplacement max entre deux images
+const OUBLI_MS = 500;        // durée pendant laquelle on se souvient d'une main perdue
+const LISSAGE_COTE = 0.15;   // poids d'une nouvelle étiquette
+
+const centreMain = (p) => ({ x: (p[0].x + p[9].x) / 2, y: (p[0].y + p[9].y) / 2 });
+
+function suivreMains(res, maintenant) {
+    pistes = pistes.filter((piste) => maintenant - piste.vueA <= OUBLI_MS);
+
+    const detections = [];
+    res.landmarks.forEach((points, i) => {
+        const etiquette = res.handedness?.[i]?.[0];
+        let avis = 0;
+        if (etiquette?.categoryName === 'Left') avis = -etiquette.score ?? 1;
+        if (etiquette?.categoryName === 'Right') avis = (etiquette.score ?? 1);
+
+        const centre = centreMain(points);
+        // deux détections presque au même endroit = un doublon
+        if (detections.some((d) => dist(d.centre, centre) < 0.5 * tailleMain(points))) return;
+        detections.push({ points, centre, avis });
+    });
+
+    let meilleur = { nb: -1, cout: Infinity, choix: [] };
+    function essayer(i, choix, nb, cout) {
+        if (i === detections.length) {
+            if (nb > meilleur.nb || (nb === meilleur.nb && cout < meilleur.cout)) {
+                meilleur = { nb, cout, choix };
+            }
+            return;
+        }
+        essayer(i + 1, [...choix, null], nb, cout);       // nouvelle main
+        for (const piste of pistes) {                     // ou main déjà connue
+            if (choix.includes(piste)) continue;
+            const d = dist(detections[i].centre, piste.prevu);
+            if (d > DIST_MAX) continue;
+            const desaccord = 0.03 * Math.abs(detections[i].avis - piste.score);
+            essayer(i + 1, [...choix, piste], nb + 1, cout + d + desaccord);
+        }
+    }
+    essayer(0, [], 0, 0);
+
+    const visibles = detections.map(({ points, centre, avis }, i) => {
+        let piste = meilleur.choix[i];
+        if (piste) {
+            piste.prevu = { x: 2 * centre.x - piste.centre.x, y: 2 * centre.y - piste.centre.y };
+            piste.score += LISSAGE_COTE * (avis - piste.score);
+        } else {
+            piste = { score: avis, cote: null, etat: null, prevu: centre };
+        }
+        Object.assign(piste, { centre, points, vueA: maintenant });
+        return piste;
+    });
+
+    const perdues = pistes.filter((p) => !visibles.includes(p)).sort((a, b) => b.vueA - a.vueA);
+    for (const p of perdues) p.prevu = p.centre;
+    pistes = [...visibles, ...perdues].slice(0, 2);
+
+    attribuerCotes();
+    return visibles;
+}
+
+const oppose = (cote) => (cote === 'gauche' ? 'droite' : 'gauche');
+const pince = (piste) => piste.etat?.geste === 'pincement';
+
+function attribuerCotes() {
+    const [a, b] = pistes;
+    if (!a) return;
+
+    if (!b) {   // une seule main : on suit son score
+        const avis = a.score >= 0 ? 'droite' : 'gauche';
+        if (a.cote === null || (avis !== a.cote && Math.abs(a.score) > 0.6 && !pince(a))) a.cote = avis;
+        return;
+    }
+
+    // deux mains : forcément une de chaque côté
+    if (a.cote === null && b.cote === null) {
+        const aDroite = Math.abs(a.score - b.score) > 0.5 ? a.score > b.score : a.centre.x < b.centre.x;
+        a.cote = aDroite ? 'droite' : 'gauche';
+        b.cote = oppose(a.cote);
+    } else if (a.cote === null) {
+        a.cote = oppose(b.cote);
+    } else if (b.cote === null || a.cote === b.cote) {
+        b.cote = oppose(a.cote);
+    }
+
+    // on échange seulement si les scores contredisent nettement
+    const droite = a.cote === 'droite' ? a : b;
+    const gauche = droite === a ? b : a;
+    if (gauche.score - droite.score > 0.8 && !pince(a) && !pince(b)) {
+        droite.cote = 'gauche';
+        gauche.cote = 'droite';
+    }
+}
 
 // Effet miroir : la vidéo est affichée retournée, le point l'est donc aussi (x -> 1 - x)
 const versEcran = (p) => ({ x: (1 - p.x) * W, y: p.y * H });
@@ -134,25 +232,14 @@ function boucle(maintenant) {
     ctx.clearRect(0, 0, W, H);
 
 
-    const etiquettesMains = res.handedness ?? [];
     const mainsActives = [];
 
-    const vues = new Set();
-    res.landmarks.forEach((pointsMain, indexDetection) => {
-        let coteMain = etiquettesMains[indexDetection]?.[0]?.categoryName;
-        if (coteMain !== 'Left' && coteMain !== 'Right') return;
+    suivreMains(res, maintenant).forEach((piste) => {
+        const main = piste.points;
+        const etatPrecedent = piste.etat;
+        const indexCouleur = piste.cote === 'gauche' ? 0 : 1;
+        main.cote = piste.cote;
 
-        if (vues.has(coteMain)) {                       // étiquette en double
-            coteMain = coteMain === 'Left' ? 'Right' : 'Left';
-            if (vues.has(coteMain)) return;
-        }
-        vues.add(coteMain);
-
-        // Les points sont recréés à chaque image ; on reprend l'état associé
-        // à ce côté. Une main absente ne peut donc pas hériter de l'autre état.
-        const main = pointsMain;
-        const etatPrecedent = etatsMains[coteMain];
-        const indexCouleur = coteMain === 'Left' ? 0 : 1;
         main.indexCouleur = indexCouleur;
         main.curseur = etatPrecedent?.curseur ?? null;
         main.geste = etatPrecedent?.geste ?? 'aucune';
@@ -175,17 +262,14 @@ function boucle(maintenant) {
 
         dessinerCurseur(main, getColor(indexCouleur));
         if (main.curseur && main.progression > 0) dessinerAnneau(main);
-        etatsMains[coteMain] = main;
+        piste.etat = main;
         mainsActives.push(main);
     });
 
-    for (const cote of ['Left', 'Right']) {
-        if (!vues.has(cote)) etatsMains[cote] = null;
-    }
-
     // Le panneau existant n'affiche qu'un geste ; il montre Left si elle est
     // présente, sinon Right. Les deux mains restent traitées ci-dessus.
-    const mainActive = mainsActives.find((main) => main === etatsMains.Left) ?? mainsActives[0];
+    const mainActive = mainsActives.find((main) => main.cote === 'gauche') ?? mainsActives[0];
+
     if (mainActive) {
         elEcart.textContent = mainActive.mesure.ecart.toFixed(2);
         elDoigts.textContent = mainActive.mesure.nbTendus;
@@ -254,14 +338,15 @@ function majGeste(main, brut) {
     } else {
         if (brut === main.candidat) main.compte++;
         else { main.candidat = brut; main.compte = 1; }
-        if (main.compte >= STABILITE) { main.geste = brut; main.compte = 0; }
+        const requis = main.geste === 'pincement' ? 6 : STABILITE;
+        if (main.compte >= requis) { main.geste = brut; main.compte = 0; }
     }
 }
 
 // Étape 6 : le curseur
 
 const ALPHA = 0.5;      // 1 = aucun lissage ; petit = stable mais en retard
-const SAUT_MAX = 150;
+const SAUT_MAX = 300;
 // point de prise : milieu entre le bout du pouce (4) et le bout de l'index (8)
 function majCurseur(p, curseur) {
     const prise = versEcran({ x: (p[4].x + p[8].x) / 2, y: (p[4].y + p[8].y) / 2 });
